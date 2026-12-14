@@ -1,1 +1,36 @@
-<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Virtualization</title><link rel="stylesheet" href="style.css"></head><body><header><a class="back" href="index.html">← Examples</a><h1>Virtualization · 100,000 rows</h1></header><main><section class="panel"><div id="scroller" style="height:360px;overflow:auto;border:1px solid #ccd5e1"><div id="space"></div></div><p id="info"></p></section></main><script type="module" src="js/virtual.js"></script></body></html>
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Virtualization · OpenGrid-AI</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <header>
+    <a class="back" href="index.html">← Examples</a>
+    <h1>Virtualization · 100,000 rows</h1>
+    <p>Only the visible window is rendered. Row values come from the shared order dataset, so the demo looks like real logistics data while the DOM stays small.</p>
+  </header>
+  <main>
+    <section class="panel">
+      <div class="toolbar">
+        <label>Jump to row <input id="jump" type="number" min="1" max="100000" value="74210" style="width:110px"></label>
+        <button id="go" type="button">Go</button>
+        <button id="top" type="button">Back to top</button>
+        <span id="info" class="muted" role="status"></span>
+      </div>
+      <div class="virtual-head virtual-row" aria-hidden="true">
+        <span>ID</span><span>Order</span><span>Product</span><span>Warehouse</span><span class="num">Revenue</span>
+      </div>
+      <div id="scroller" class="scroller" tabindex="0" aria-label="Virtualized order rows, 100,000 total">
+        <div id="space" style="position:relative">
+          <div id="layer" style="position:absolute;left:0;right:0;top:0"></div>
+        </div>
+      </div>
+      <p class="hint">The spacer is 3.4 million pixels tall but the DOM holds roughly 30 rows. Scroll, use the jump box, or Page Down while the scroller is focused.</p>
+    </section>
+  </main>
+  <script type="module" src="js/virtual.js"></script>
+</body>
+</html>

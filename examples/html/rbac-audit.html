@@ -1,1 +1,31 @@
-<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>RBAC</title><link rel="stylesheet" href="style.css"></head><body><header><a class="back" href="index.html">← Examples</a><h1>RBAC permissions</h1></header><main><section class="panel"><select id="role"><option>viewer</option><option>editor</option><option>admin</option></select><div id="actions" class="toolbar"></div><pre id="out" class="result"></pre></section></main><script type="module" src="js/rbac.js"></script></body></html>
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>RBAC &amp; Audit · OpenGrid-AI</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <header>
+    <a class="back" href="index.html">← Examples</a>
+    <h1>RBAC &amp; tenant scope</h1>
+    <p>Role defaults, explicit permissions and a tenant-scoped row view, with every attempted action written to an audit stream. Client checks are UX only — the server must enforce the same policy.</p>
+  </header>
+  <main>
+    <section class="panel">
+      <div class="toolbar">
+        <label>Signed-in principal <select id="principal"></select></label>
+        <span class="chip" id="tenant"></span>
+        <span class="chip" id="visible"></span>
+      </div>
+      <div class="toolbar" id="actions"></div>
+      <div id="grid" class="grid-wrap"></div>
+      <h2>Audit stream</h2>
+      <pre id="audit" class="result"></pre>
+      <p class="hint">Try <b>Mira Kapoor</b> (viewer, south tenant) versus <b>Isha Nair</b> (admin, north tenant). The same buttons produce allowed and denied decisions, and the visible rows change with the tenant.</p>
+    </section>
+  </main>
+  <script type="module" src="js/rbac.js"></script>
+</body>
+</html>

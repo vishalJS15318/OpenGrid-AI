@@ -1,1 +1,48 @@
-<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Group and Pivot</title><link rel="stylesheet" href="style.css"></head><body><header><a class="back" href="index.html">← Examples</a><h1>Grouping & Pivot</h1></header><main><section class="panel"><button id="group">Group by department</button><button id="pivot">Pivot months</button><pre id="out" class="result"></pre></section></main><script type="module" src="js/group.js"></script></body></html>
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Group and Pivot · OpenGrid-AI</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <header>
+    <a class="back" href="index.html">← Examples</a>
+    <h1>Grouping &amp; Pivot</h1>
+    <p>Aggregate the shared order dataset by any dimension and build a multi-level pivot with subtotals, multiple measures and true column totals.</p>
+  </header>
+  <main>
+    <section class="panel">
+      <div class="toolbar">
+        <label>Group by <select id="group-by"></select></label>
+        <span class="chip" id="group-count"></span>
+      </div>
+      <div id="group-grid" class="grid-wrap"></div>
+    </section>
+
+    <section class="panel">
+      <div class="toolbar">
+        <label>Row level 1 <select id="row-field"></select></label>
+        <label>Row level 2 <select id="row-field-2"></select></label>
+        <label>Columns <select id="column-field"></select></label>
+      </div>
+      <div class="toolbar">
+        <label>Measure 1 <select id="value-field"></select></label>
+        <label>Measure 2 <select id="value-field-2"></select></label>
+        <label>Aggregate <select id="aggregate">
+          <option value="sum" selected>Sum</option>
+          <option value="avg">Average</option>
+          <option value="count">Count</option>
+          <option value="min">Min</option>
+          <option value="max">Max</option>
+        </select></label>
+        <label class="check"><input id="subtotals" type="checkbox" checked> Subtotals</label>
+      </div>
+      <div id="pivot-grid" class="grid-wrap"></div>
+      <p id="pivot-note" class="hint"></p>
+    </section>
+  </main>
+  <script type="module" src="js/group.js"></script>
+</body>
+</html>

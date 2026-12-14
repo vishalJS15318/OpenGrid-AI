@@ -1,0 +1,6 @@
+{
+  "name": "@opengrid-ai/examples",
+  "private": true,
+  "type": "module",
+  "description": "Runnable OpenGrid-AI demos sharing one deterministic dataset."
+}

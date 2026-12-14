@@ -1,1 +1,42 @@
-<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>AI Formula</title><link rel="stylesheet" href="style.css"></head><body><header><a class="back" href="index.html">← Examples</a><h1>AI Formula Assistant</h1><p>Mock response only; wire your own protected AI endpoint.</p></header><main><section class="panel"><input id="prompt" style="width:80%" value="Calculate total with 18 percent tax"><button id="ask">Generate</button><pre id="out" class="result"></pre></section></main><script type="module" src="js/ai.js"></script></body></html>
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>AI Formula · OpenGrid-AI</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <header>
+    <a class="back" href="index.html">← Examples</a>
+    <h1>AI Formula Assistant</h1>
+    <p>Prompt → validated formula → live preview. The mock provider is local; switch to “Server endpoint” once the OpenAI-compatible proxy is running with <code>OPENGRID_AI_API_KEY</code>.</p>
+  </header>
+  <main>
+    <section class="panel">
+      <div class="toolbar">
+        <label>Provider
+          <select id="provider">
+            <option value="mock" selected>Mock (local, no key)</option>
+            <option value="server">Server endpoint (OpenAI-compatible)</option>
+          </select>
+        </label>
+        <label>Endpoint <input id="endpoint" value="/api/opengrid/ai-formula" disabled style="width:280px"></label>
+        <label>API token <input id="token" type="password" autocomplete="off" placeholder="optional" style="width:140px"></label>
+      </div>
+      <div class="toolbar">
+        <input id="prompt" style="flex:1;min-width:260px" value="Add 18 percent GST to the line value">
+        <button id="ask" type="button">Generate formula</button>
+      </div>
+      <div class="toolbar" id="suggestions"></div>
+      <p class="muted">Allowed columns: <span id="allowed"></span></p>
+      <div id="out" class="split"></div>
+      <div class="toolbar">
+        <button id="blocked" type="button">Show blocked (unknown column) response</button>
+        <span id="status" class="muted" role="status"></span>
+      </div>
+    </section>
+  </main>
+  <script type="module" src="js/ai.js"></script>
+</body>
+</html>

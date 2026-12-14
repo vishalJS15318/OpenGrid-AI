@@ -1,3 +1,9 @@
 node_modules/
 vendor/
 .env
+examples/php/audit.log
+examples/.opengrid/
+*.audit.jsonl
+*.sqlite
+*.sqlite-wal
+*.sqlite-shm

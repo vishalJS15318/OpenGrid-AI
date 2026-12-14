@@ -1,1 +1,32 @@
-<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Editing</title><link rel="stylesheet" href="style.css"></head><body><header><a class="back" href="index.html">← Examples</a><h1>Editing · Undo · Redo</h1><p>Change quantity values; history is tracked.</p></header><main><section class="panel"><button id="undo">Undo</button><button id="redo">Redo</button><div id="grid"></div><pre id="audit" class="result"></pre></section></main><script type="module" src="js/editing.js"></script></body></html>
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Editing · OpenGrid-AI</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <header>
+    <a class="back" href="index.html">← Examples</a>
+    <h1>Editing · Undo · Redo</h1>
+    <p>Inline edits on the first twelve order lines. Every change is recorded, bounded history keeps the last 100 operations, and undo/redo replay snapshots.</p>
+  </header>
+  <main>
+    <section class="panel">
+      <div id="stats"></div>
+      <div class="toolbar">
+        <button id="undo" type="button">Undo</button>
+        <button id="redo" type="button">Redo</button>
+        <button id="reset" type="button">Reset data</button>
+        <span class="chip" id="status">Ready</span>
+      </div>
+      <div id="grid" class="grid-wrap"></div>
+      <h2>Audit stream</h2>
+      <pre id="audit" class="result"></pre>
+      <p class="hint">The store is intentionally client-side. For production, forward the same audit events to a server-side sink and enforce authorization before accepting a write.</p>
+    </section>
+  </main>
+  <script type="module" src="js/editing.js"></script>
+</body>
+</html>

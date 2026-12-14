@@ -1,1 +1,29 @@
-<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>XLSX</title><link rel="stylesheet" href="style.css"></head><body><header><a class="back" href="index.html">← Examples</a><h1>Excel import / export</h1><p>SheetJS CDN is used for this demo; internet required.</p></header><main><section class="panel"><button id="export">Download XLSX</button><input id="file" type="file" accept=".xlsx,.xls"><pre id="out" class="result"></pre></section></main><script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script><script type="module" src="js/xlsx.js"></script></body></html>
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>XLSX · OpenGrid-AI</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <header>
+    <a class="back" href="index.html">← Examples</a>
+    <h1>Excel import / export</h1>
+    <p>Exports all 322 order lines through the injected SheetJS adapter, then imports any workbook back into the grid. SheetJS loads from a CDN, so this page needs internet.</p>
+  </header>
+  <main>
+    <section class="panel">
+      <div class="toolbar">
+        <button id="export" type="button">Download opengrid.xlsx</button>
+        <label>Import workbook <input id="file" type="file" accept=".xlsx,.xls,.csv"></label>
+        <span id="status" class="muted" role="status">Ready</span>
+      </div>
+      <div id="out" class="grid-wrap"></div>
+      <p class="hint">Spreadsheet files are untrusted input. In production, cap file size, disable macros and external links, and parse on a sandboxed worker.</p>
+    </section>
+  </main>
+  <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+  <script type="module" src="js/xlsx.js"></script>
+</body>
+</html>

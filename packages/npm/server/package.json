@@ -1,0 +1,19 @@
+{
+  "name": "@opengrid-ai/server",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Reference server for OpenGrid-AI: AI provider proxy, rate limiting, hash-chained audit log and database-backed cursor pagination.",
+  "main": "./src/index.js",
+  "exports": {
+    ".": "./src/index.js"
+  },
+  "engines": {
+    "node": ">=24"
+  },
+  "scripts": {
+    "test": "node --test",
+    "start": "node ./src/bin.js"
+  },
+  "license": "MIT"
+}

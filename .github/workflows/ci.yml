@@ -10,14 +10,19 @@ jobs:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with:
-          node-version: 20
+          node-version: 24
       - run: npm install
       - run: npm test
-  php-syntax:
+      - run: npm run test:examples
+      - run: npm run test:server
+      - run: npm run build --workspace=@opengrid-ai/example-react
+  php:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
       - uses: shivammathur/setup-php@v2
         with:
-          php-version: '8.2'
-      - run: find packages/php -name '*.php' -print0 | xargs -0 -n1 php -l
+          php-version: '8.3'
+          extensions: mbstring, pdo_sqlite, sqlite3
+      - run: php packages/php/core/tests/run.php
+      - run: find packages/php examples/php -name '*.php' -print0 | xargs -0 -n1 php -l

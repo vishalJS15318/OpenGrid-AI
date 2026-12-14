@@ -1,1 +1,27 @@
-<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>OpenGrid-AI Example Lab</title><link rel="stylesheet" href="style.css"></head><body><header><small>OPEN SOURCE DATA GRID</small><h1>OpenGrid-AI Example Lab</h1><p>Runnable browser examples using the local JavaScript core.</p></header><main class="cards"><a href="basic-grid.html"><b>01 · Basic HTML Grid</b><span>Search, sort, pagination, selection, CSV</span></a><a href="formulas.html"><b>02 · Formula Engine</b><span>Column refs, dependent formulas, cycle checks</span></a><a href="group-pivot.html"><b>03 · Group & Pivot</b><span>Aggregation and pivot helpers</span></a><a href="editing.html"><b>04 · Edit / Undo / Redo</b><span>Cell updates and audit callbacks</span></a><a href="virtualization.html"><b>05 · Virtualization</b><span>100,000 logical rows</span></a><a href="ai-formula.html"><b>06 · AI Formula</b><span>Mock assistant and safe formula validation</span></a><a href="xlsx.html"><b>07 · XLSX</b><span>SheetJS import and export</span></a><a href="rbac-audit.html"><b>08 · RBAC</b><span>Role permissions and audit concept</span></a></main></body></html>
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>OpenGrid-AI Example Lab</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <header>
+    <small>OPEN SOURCE DATA GRID</small>
+    <h1>OpenGrid-AI Example Lab</h1>
+    <p>Runnable browser examples backed by one deterministic 322-line warehouse dataset (<code>examples/data/orders.js</code>) with deliberately hostile values for the export and security demos.</p>
+  </header>
+  <main class="cards">
+    <a href="basic-grid.html"><b>01 · Basic HTML Grid</b><span>Search, multi-column sort, pagination, selection, safe CSV over 322 order lines</span></a>
+    <a href="formulas.html"><b>02 · Formula Engine</b><span>Column refs, dependent + calculated columns, per-cell errors, cycle detection</span></a>
+    <a href="group-pivot.html"><b>03 · Group &amp; Pivot</b><span>Aggregations and a generated pivot table with row/column totals</span></a>
+    <a href="editing.html"><b>04 · Edit / Undo / Redo</b><span>Cell updates, bounded history and an audit stream</span></a>
+    <a href="virtualization.html"><b>05 · Virtualization</b><span>100,000 logical rows, jump-to-row, real order values</span></a>
+    <a href="ai-formula.html"><b>06 · AI Formula</b><span>Prompt → validated formula → preview. Mock provider until a secured endpoint is configured</span></a>
+    <a href="xlsx.html"><b>07 · XLSX</b><span>SheetJS import and export with 322 rows</span></a>
+    <a href="rbac-audit.html"><b>08 · RBAC &amp; Audit</b><span>Roles, explicit permissions, tenant-scoped rows and an audit trail</span></a>
+    <a href="server-grid.html"><b>09 · Server Grid &amp; Audit</b><span>SQLite keyset pagination, server search/sort, rate-limited AI proxy, hash-chained audit</span></a>
+  </main>
+</body>
+</html>

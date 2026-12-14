@@ -5,8 +5,16 @@
     "packages/npm/*",
     "examples/react"
   ],
+  "engines": {
+    "node": ">=24"
+  },
   "scripts": {
     "test": "npm run test --workspace=@opengrid-ai/core",
+    "test:examples": "node --test examples/test",
+    "test:server": "node --test packages/npm/server/test",
+    "test:php": "php packages/php/core/tests/run.php",
+    "test:php-lint": "node scripts/php-lint.mjs",
+    "test:all": "npm test && npm run test:examples && npm run test:server && npm run test:php && npm run test:php-lint",
     "examples": "node examples/server.mjs"
   }
 }

@@ -1,7 +1,54 @@
+export * from './formula.js';
 export * from './enterprise.js';
 export * from './ai.js';
-export function sortRows(rows,field,direction='asc'){const s=direction==='desc'?-1:1;return [...rows].sort((a,b)=>{const x=a?.[field],y=b?.[field];if(x==null&&y==null)return 0;if(x==null)return -s;if(y==null)return s;return (typeof x==='number'&&typeof y==='number'?x-y:String(x).localeCompare(String(y),undefined,{numeric:true}))*s;});}
-export function filterRows(rows,q,fields){q=String(q??'').trim().toLowerCase();return q?rows.filter(r=>fields.some(f=>String(r?.[f]??'').toLowerCase().includes(q))):[...rows];}
-export function paginateRows(rows,page=0,pageSize=25){const size=Math.max(1,Math.min(1000,pageSize|0)),p=Math.max(0,page|0);return {rows:rows.slice(p*size,(p+1)*size),total:rows.length,page:p,pageSize:size,pageCount:Math.ceil(rows.length/size)};}
-export function evaluateFormula(formula,row){const s=String(formula).trim().replace(/^=/,'');const t=s.match(/\[[A-Za-z_][A-Za-z0-9_]*\]|\d+(?:\.\d+)?|[()+*/-]/g)||[];if(t.join('')!==s.replace(/\s+/g,''))throw Error('Unsupported formula');let i=0,peek=()=>t[i],take=()=>t[i++];function atom(){const x=take();if(x==='('){const v=expr();if(take()!==')')throw Error('Missing )');return v;}if(/^\[[A-Za-z_]\w*\]$/.test(x||'')){const v=row[x.slice(1,-1)],n=Number(v);if(v==null||v===''||!Number.isFinite(n))throw Error('Invalid cell value');return n;}if(/^\d/.test(x||''))return Number(x);if(x==='-')return -atom();throw Error('Expected number or cell');}function term(){let v=atom();while(peek()==='*'||peek()==='/'){const op=take(),r=atom();if(op==='/'&&r===0)throw Error('Division by zero');v=op==='*'?v*r:v/r;}return v;}function expr(){let v=term();while(peek()==='+'||peek()==='-'){const op=take(),r=term();v=op==='+'?v+r:v-r;}return v;}const v=expr();if(i!==t.length||!Number.isFinite(v))throw Error('Invalid formula');return v;}
-export function toSafeCsv(rows,cols){const c=v=>{let s=String(v??'');if(/^\s*[=+\-@]/.test(s))s="'"+s;return '"'+s.replaceAll('"','""')+'"';};return [cols.map(x=>c(x.headerName??x.field)).join(','),...rows.map(r=>cols.map(x=>c(r[x.field])).join(','))].join('\r\n');}
+export * from './interaction.js';
+
+export function sortRows(rows, field, direction = 'asc') {
+  const sign = direction === 'desc' ? -1 : 1;
+  return [...rows].sort((a, b) => {
+    const x = a?.[field];
+    const y = b?.[field];
+    if (x == null && y == null) return 0;
+    if (x == null) return -sign;
+    if (y == null) return sign;
+    return (
+      (typeof x === 'number' && typeof y === 'number'
+        ? x - y
+        : String(x).localeCompare(String(y), undefined, { numeric: true })) * sign
+    );
+  });
+}
+
+export function filterRows(rows, query, fields) {
+  const needle = String(query ?? '').trim().toLowerCase();
+  if (!needle) return [...rows];
+  return rows.filter((row) =>
+    fields.some((field) => String(row?.[field] ?? '').toLowerCase().includes(needle)),
+  );
+}
+
+export function paginateRows(rows, page = 0, pageSize = 25) {
+  const size = Math.max(1, Math.min(1000, pageSize | 0));
+  const index = Math.max(0, page | 0);
+  return {
+    rows: rows.slice(index * size, (index + 1) * size),
+    total: rows.length,
+    page: index,
+    pageSize: size,
+    pageCount: Math.ceil(rows.length / size),
+  };
+}
+
+export function toSafeCsv(rows, columns) {
+  const cell = (value) => {
+    let text = String(value ?? '');
+    // Excel, LibreOffice and Google Sheets all treat these leading characters as
+    // the start of a formula, so prefix them with an apostrophe.
+    if (/^\s*[=+\-@]/.test(text)) text = "'" + text;
+    return '"' + text.replaceAll('"', '""') + '"';
+  };
+  return [
+    columns.map((column) => cell(column.headerName ?? column.field)).join(','),
+    ...rows.map((row) => columns.map((column) => cell(row[column.field])).join(',')),
+  ].join('\r\n');
+}
