@@ -1,0 +1,1 @@
+{"name":"opengrid-ai/core-php","description":"Standalone PHP core for OpenGrid-AI","type":"library","license":"MIT","require":{"php":"^8.1"},"autoload":{"psr-4":{"OpenGridAI\\Core\\":"src/"}}}
