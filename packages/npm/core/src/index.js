@@ -1,3 +1,5 @@
+export * from './enterprise.js';
+export * from './ai.js';
 export function sortRows(rows,field,direction='asc'){const s=direction==='desc'?-1:1;return [...rows].sort((a,b)=>{const x=a?.[field],y=b?.[field];if(x==null&&y==null)return 0;if(x==null)return -s;if(y==null)return s;return (typeof x==='number'&&typeof y==='number'?x-y:String(x).localeCompare(String(y),undefined,{numeric:true}))*s;});}
 export function filterRows(rows,q,fields){q=String(q??'').trim().toLowerCase();return q?rows.filter(r=>fields.some(f=>String(r?.[f]??'').toLowerCase().includes(q))):[...rows];}
 export function paginateRows(rows,page=0,pageSize=25){const size=Math.max(1,Math.min(1000,pageSize|0)),p=Math.max(0,page|0);return {rows:rows.slice(p*size,(p+1)*size),total:rows.length,page:p,pageSize:size,pageCount:Math.ceil(rows.length/size)};}

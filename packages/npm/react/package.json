@@ -1,1 +1,1 @@
-{"name":"@opengrid-ai/react","version":"0.1.0","type":"module","peerDependencies":{"react":">=18","react-dom":">=18"},"dependencies":{"@opengrid-ai/core":"0.1.0"},"main":"./src/index.js","license":"MIT"}
+{"name":"@opengrid-ai/react","version":"0.2.0","type":"module","peerDependencies":{"react":">=18","react-dom":">=18"},"dependencies":{"@opengrid-ai/core":"0.2.0"},"main":"./src/index.js","exports":{".":"./src/index.js","./styles.css":"./src/styles.css"},"files":["src","README.md"],"license":"MIT"}
