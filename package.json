@@ -2,9 +2,11 @@
   "name": "opengrid-ai",
   "private": true,
   "workspaces": [
-    "packages/npm/*"
+    "packages/npm/*",
+    "examples/react"
   ],
   "scripts": {
-    "test": "npm run test --workspace=@opengrid-ai/core"
+    "test": "npm run test --workspace=@opengrid-ai/core",
+    "examples": "node examples/server.mjs"
   }
 }
