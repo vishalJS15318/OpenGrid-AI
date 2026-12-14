@@ -1,0 +1,184 @@
+:root {
+  color-scheme: light;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  font: 15px/1.5 system-ui, -apple-system, 'Segoe UI', sans-serif;
+  color: #182230;
+  background: #f6f8fb;
+}
+
+main {
+  max-width: 1180px;
+  margin: 0 auto;
+  padding: 28px 20px 60px;
+}
+
+h1 {
+  font-size: 24px;
+  margin: 0 0 6px;
+}
+
+h2 {
+  font-size: 17px;
+  margin: 24px 0 10px;
+}
+
+.muted {
+  color: #667085;
+}
+
+code {
+  background: #eef2f7;
+  padding: 1px 5px;
+  border-radius: 4px;
+}
+
+.panel {
+  background: #fff;
+  border: 1px solid #d9dee5;
+  border-radius: 8px;
+  padding: 14px;
+}
+
+.toolbar,
+.filter-row,
+.filter-actions,
+.pager {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+}
+
+.toolbar {
+  margin-bottom: 12px;
+}
+
+input,
+select,
+button {
+  font: inherit;
+  padding: 6px 9px;
+  border: 1px solid #cfd6e0;
+  border-radius: 6px;
+  background: #fff;
+}
+
+button {
+  cursor: pointer;
+}
+
+button.primary {
+  background: #0b6bcb;
+  border-color: #0b6bcb;
+  color: #fff;
+}
+
+button:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.filter-panel {
+  border: 1px solid #e5e7eb;
+  background: #fbfcfe;
+  border-radius: 8px;
+  padding: 12px;
+  margin: 0 0 14px;
+}
+
+.filter-row {
+  padding: 5px 0;
+  border-bottom: 1px solid #eef1f5;
+}
+
+.filter-row:last-child {
+  border-bottom: 0;
+}
+
+.filter-row select.field {
+  min-width: 150px;
+}
+
+.filter-row select.operator {
+  min-width: 130px;
+}
+
+.filter-row input.value {
+  min-width: 180px;
+}
+
+.filter-row .unary {
+  color: #98a2b3;
+  padding: 0 8px;
+}
+
+table {
+  border-collapse: collapse;
+  width: 100%;
+  background: #fff;
+  border: 1px solid #d9dee5;
+  border-radius: 8px;
+  overflow: hidden;
+}
+
+th,
+td {
+  padding: 8px 10px;
+  border-bottom: 1px solid #eef1f5;
+  text-align: left;
+  white-space: nowrap;
+}
+
+th {
+  background: #f8fafc;
+  font-weight: 600;
+}
+
+td.num,
+th.num {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+
+.status {
+  display: inline-block;
+  padding: 1px 8px;
+  border-radius: 999px;
+  background: #eef4ff;
+  color: #174ea6;
+  font-size: 12px;
+}
+
+.error {
+  margin: 10px 0;
+  padding: 9px 11px;
+  border-radius: 6px;
+  background: #fff1f1;
+  color: #a11616;
+}
+
+.empty {
+  text-align: center;
+  color: #667085;
+  padding: 24px;
+}
+
+.pager {
+  margin-top: 12px;
+}
+
+pre {
+  background: #0f172a;
+  color: #d7e3f4;
+  padding: 14px 16px;
+  border-radius: 8px;
+  overflow: auto;
+  font-size: 13px;
+}

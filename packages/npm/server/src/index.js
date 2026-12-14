@@ -5,5 +5,6 @@ export {
   openSqliteRepository,
   orderRowColumns,
 } from './rows.js';
+export { compileFilters, parseFilterPayload } from './filters.js';
 export { createAiHandler, extractJson, HttpError } from './ai-handler.js';
 export { createApp, startServer } from './http.js';

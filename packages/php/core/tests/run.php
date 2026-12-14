@@ -64,6 +64,45 @@ check('clamps page and page size', $clamped['page'] === 0 && $clamped['pageSize'
 $empty = $grid->process($rows, ['filter' => 'no-such-row', 'fields' => ['name']]);
 check('returns an empty page safely', $empty['total'] === 0 && $empty['pageCount'] === 0 && $empty['rows'] === []);
 
+echo "\nGrid::filters\n";
+$matching = $grid->process($rows, [
+    'filters' => [['field' => 'name', 'operator' => 'contains', 'value' => 'PACK']],
+    'pageSize' => 10,
+]);
+check('filters a structured contains item', $matching['total'] === 1 && $matching['rows'][0]['name'] === 'Packing Tape');
+$jsonFilters = json_encode([
+    'items' => [['field' => 'qty', 'operator' => '>', 'value' => 10]],
+    'logicOperator' => 'and',
+]);
+$numeric = $grid->process($rows, ['filters' => $jsonFilters, 'pageSize' => 10]);
+check('accepts JSON and operator aliases', $numeric['total'] === 2 && $numeric['rows'][0]['name'] === 'Stretch Wrap');
+$between = $grid->process($rows, [
+    'filters' => [['field' => 'qty', 'operator' => 'between', 'value' => [4, 25]]],
+    'pageSize' => 10,
+]);
+check('supports between', $between['total'] === 3);
+$anyOf = $grid->process($rows, [
+    'filters' => [['field' => 'name', 'operator' => 'isAnyOf', 'value' => 'Packing Tape, Safety Gloves']],
+    'pageSize' => 10,
+]);
+check('supports isAnyOf', $anyOf['total'] === 2);
+$orLogic = $grid->process($rows, [
+    'filters' => [
+        'items' => [
+            ['field' => 'name', 'operator' => 'contains', 'value' => 'wrap'],
+            ['field' => 'qty', 'operator' => 'isEmpty', 'value' => ''],
+        ],
+        'logicOperator' => 'or',
+    ],
+    'pageSize' => 10,
+]);
+check('combines filters with OR', $orLogic['total'] === 2);
+$inactive = $grid->process($rows, [
+    'filters' => [['field' => 'name', 'operator' => 'contains', 'value' => '']],
+    'pageSize' => 10,
+]);
+check('ignores a half-built filter row', $inactive['total'] === 5);
+
 echo "\nGrid::formula\n";
 check('evaluates precedence', abs($grid->formula('=2+3*4', []) - 14.0) < 1e-9);
 check('evaluates parentheses and unary minus', abs($grid->formula('=- (2+3) * 2', []) + 10.0) < 1e-9);
@@ -226,6 +265,53 @@ $afterNull = $repo->page(['sort' => 'units', 'limit' => 4, 'cursor' => $nullCurs
 check('pages across a null sort value', count($afterNull['rows']) === 1 && $afterNull['rows'][0]['units'] === null);
 $offset = $repo->page(['offset' => 3, 'limit' => 10]);
 check('supports offset paging', count($offset['rows']) === 2 && $offset['rows'][0]['orderNo'] === 'ORD-4' && $offset['mode'] === 'offset');
+$filtered = $repo->page([
+    'filters' => [['field' => 'product', 'operator' => 'contains', 'value' => 'PALLET']],
+    'limit' => 10,
+]);
+check('filters with a bound contains clause', $filtered['total'] === 2);
+$numericFilter = $repo->page([
+    'filters' => [['field' => 'units', 'operator' => 'greaterThan', 'value' => 10]],
+    'limit' => 10,
+]);
+check('filters numerically', $numericFilter['total'] === 1 && $numericFilter['rows'][0]['orderNo'] === 'ORD-4');
+$rangeFilter = $repo->page([
+    'filters' => [['field' => 'units', 'operator' => 'between', 'value' => [4, 10]]],
+    'limit' => 10,
+]);
+check('filters between two values', $rangeFilter['total'] === 3);
+$anyFilter = $repo->page([
+    'filters' => [['field' => 'product', 'operator' => 'isAnyOf', 'value' => ['Tape', 'Labels']]],
+    'limit' => 10,
+]);
+check('filters any-of values', $anyFilter['total'] === 2);
+$emptyFilter = $repo->page([
+    'filters' => [['field' => 'units', 'operator' => 'isEmpty']],
+    'limit' => 10,
+]);
+check('filters empty cells', $emptyFilter['total'] === 1 && $emptyFilter['rows'][0]['orderNo'] === 'ORD-3');
+$orFilter = $repo->page([
+    'filters' => [
+        'items' => [
+            ['field' => 'product', 'operator' => 'contains', 'value' => 'tape'],
+            ['field' => 'revenue', 'operator' => 'greaterThan', 'value' => 1000],
+        ],
+        'logicOperator' => 'or',
+    ],
+    'limit' => 10,
+]);
+check('combines filters with OR', $orFilter['total'] === 2);
+$safeFilter = $repo->page([
+    'filters' => [['field' => 'product', 'operator' => 'equals', 'value' => "' OR 1=1 --"]],
+    'limit' => 10,
+]);
+check('binds hostile filter values', $safeFilter['total'] === 0 && $repo->page(['limit' => 10])['total'] === 5);
+throws('rejects an unknown filter field', static fn () => $repo->page([
+    'filters' => [['field' => 'secret', 'operator' => 'equals', 'value' => 'x']],
+]), 'Unsupported filter field');
+throws('rejects an unknown filter operator', static fn () => $repo->page([
+    'filters' => [['field' => 'product', 'operator' => 'evil', 'value' => 'x']],
+]), 'Unsupported filter operator');
 $clamped = $repo->page(['limit' => 9999]);
 check('clamps the page size', $clamped['limit'] === 200);
 throws('rejects a tampered cursor', static fn () => $repo->page(['cursor' => 'not-a-cursor']), 'Invalid cursor');

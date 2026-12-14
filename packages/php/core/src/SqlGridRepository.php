@@ -93,6 +93,15 @@ final class SqlGridRepository
         $cursor = isset($options['cursor']) && $options['cursor'] !== '' ? (string) $options['cursor'] : null;
 
         [$where, $params] = $this->searchClause($search);
+        $filters = Grid::normalizeFilters($options['filters'] ?? []);
+        $logic = strtolower((string) ($options['logic'] ?? $options['logicOperator'] ?? $filters['logicOperator'])) === 'or'
+            ? 'or'
+            : 'and';
+        [$filterWhere, $filterParams] = $this->filterClause($filters['items'], $logic);
+        if ($filterWhere !== '') {
+            $where = $where === '' ? $filterWhere : '(' . $where . ') AND ' . $filterWhere;
+            $params = array_merge($params, $filterParams);
+        }
         $total = $this->count($where, $params);
 
         if ($cursor !== null) {
@@ -183,6 +192,130 @@ final class SqlGridRepository
             $params[':search' . $index] = '%' . mb_strtolower($search) . '%';
         }
         return ['(' . implode(' OR ', $conditions) . ')', $params];
+    }
+
+    /**
+     * Translate the filter panel payload into a bound SQL predicate. Fields
+     * must be selectable columns and operators come from a fixed allow-list.
+     *
+     * @param list<array{field: string, operator: string, value: mixed}> $items
+     * @return array{0: string, 1: array<string, mixed>}
+     */
+    private function filterClause(array $items, string $logic): array
+    {
+        $supported = [
+            'contains', 'doesNotContain', 'equals', 'doesNotEqual', 'startsWith', 'endsWith',
+            'isEmpty', 'isNotEmpty', 'greaterThan', 'greaterThanOrEqual', 'lessThan',
+            'lessThanOrEqual', 'between', 'isAnyOf',
+        ];
+        $clauses = [];
+        $params = [];
+        $counter = 0;
+
+        foreach ($items as $item) {
+            $field = (string) ($item['field'] ?? '');
+            $operator = (string) ($item['operator'] ?? '');
+            if ($field === '' || $operator === '') {
+                continue;
+            }
+            if (!in_array($field, $this->columns, true)) {
+                throw new \InvalidArgumentException('Unsupported filter field: ' . $field);
+            }
+            if (!in_array($operator, $supported, true)) {
+                throw new \InvalidArgumentException('Unsupported filter operator: ' . $operator);
+            }
+            $column = $this->quote($field);
+            $value = $item['value'] ?? '';
+
+            if ($operator === 'isEmpty') {
+                $clauses[] = '(' . $column . ' IS NULL OR ' . $column . " = '')";
+                continue;
+            }
+            if ($operator === 'isNotEmpty') {
+                $clauses[] = '(' . $column . ' IS NOT NULL AND ' . $column . " <> '')";
+                continue;
+            }
+
+            if ($operator === 'between') {
+                $pair = is_array($value) ? $value : [$value, $item['valueTo'] ?? ''];
+                if (count($pair) < 2 || (string) $pair[0] === '' || (string) $pair[1] === '') {
+                    continue;
+                }
+                $from = ':f' . $counter++;
+                $to = ':f' . $counter++;
+                $params[$from] = $pair[0];
+                $params[$to] = $pair[1];
+                $clauses[] = $column . ' BETWEEN ' . $from . ' AND ' . $to;
+                continue;
+            }
+
+            if ($operator === 'isAnyOf') {
+                $list = is_array($value) ? $value : explode(',', (string) $value);
+                $list = array_values(array_filter(array_map(
+                    static fn (mixed $entry): string => trim((string) $entry),
+                    $list,
+                ), static fn (string $entry): bool => $entry !== ''));
+                if ($list === []) {
+                    continue;
+                }
+                $names = [];
+                foreach (array_slice($list, 0, 50) as $entry) {
+                    $name = ':f' . $counter++;
+                    $names[] = $name;
+                    $params[$name] = mb_strtolower($entry);
+                }
+                $clauses[] = 'LOWER(' . $column . ') IN (' . implode(', ', $names) . ')';
+                continue;
+            }
+
+            if ((string) $value === '') {
+                continue;
+            }
+
+            if (in_array($operator, ['contains', 'doesNotContain', 'startsWith', 'endsWith'], true)) {
+                $escaped = str_replace(['\\', '%', '_'], ['\\\\', '\\%', '\\_'], mb_strtolower((string) $value));
+                $pattern = match ($operator) {
+                    'startsWith' => $escaped . '%',
+                    'endsWith' => '%' . $escaped,
+                    default => '%' . $escaped . '%',
+                };
+                $name = ':f' . $counter++;
+                $params[$name] = $pattern;
+                $like = 'LOWER(' . $column . ') LIKE ' . $name . " ESCAPE '\\'";
+                $clauses[] = $operator === 'doesNotContain'
+                    ? '(' . $column . ' IS NULL OR ' . $like . ')'
+                    : $like;
+                continue;
+            }
+
+            $name = ':f' . $counter++;
+            if ($operator === 'equals' || $operator === 'doesNotEqual') {
+                $params[$name] = mb_strtolower((string) $value);
+                $equality = 'LOWER(' . $column . ') = ' . $name;
+                $clauses[] = $operator === 'equals'
+                    ? $equality
+                    : '(' . $column . ' IS NULL OR LOWER(' . $column . ') <> ' . $name . ')';
+                continue;
+            }
+
+            $symbol = match ($operator) {
+                'greaterThan' => '>',
+                'greaterThanOrEqual' => '>=',
+                'lessThan' => '<',
+                'lessThanOrEqual' => '<=',
+                default => null,
+            };
+            if ($symbol === null) {
+                continue;
+            }
+            $params[$name] = $value;
+            $clauses[] = $column . ' ' . $symbol . ' ' . $name;
+        }
+
+        return [
+            $clauses === [] ? '' : '(' . implode($logic === 'or' ? ' OR ' : ' AND ', $clauses) . ')',
+            $params,
+        ];
     }
 
     /**

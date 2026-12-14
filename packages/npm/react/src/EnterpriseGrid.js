@@ -1,13 +1,17 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
+  applyFilters,
   canAccess,
   columnLabel,
+  countActiveFilters,
+  createFilterItem,
   createGridStore,
   createXlsxAdapter,
   filterRows,
   groupRows,
   moveCell,
   normalizeColumns,
+  normalizeFilters,
   pasteIntoRows,
   pivotRows,
   rangeLabel,
@@ -18,6 +22,7 @@ import {
   virtualWindow,
 } from '@opengrid-ai/core';
 import { createFormatters, downloadBlob, formatCell, writeClipboard } from './format.js';
+import { FilterPanel } from './FilterPanel.js';
 
 const h = React.createElement;
 const EMPTY = [];
@@ -72,6 +77,10 @@ export function EnterpriseGrid({
   currency,
   title = 'Enterprise grid',
   initialGroupBy = '',
+  defaultFilters,
+  filters,
+  onFiltersChange,
+  filterPanelTitle = 'Filters',
 }) {
   const format = useMemo(() => createFormatters({ locale, currency }), [locale, currency]);
   const [cols, setCols] = useState(() => normalizeColumns(columns));
@@ -80,6 +89,8 @@ export function EnterpriseGrid({
   const [clientRows, setClientRows] = useState(() => storeRef.current.getRows());
   const [search, setSearch] = useState('');
   const [sort, setSort] = useState(null);
+  const [filterOpen, setFilterOpen] = useState(false);
+  const [internalFilters, setInternalFilters] = useState(() => normalizeFilters(defaultFilters));
   const [scrollTop, setScrollTop] = useState(0);
   const [anchor, setAnchor] = useState({ row: 0, col: 0 });
   const [focus, setFocus] = useState({ row: 0, col: 0 });
@@ -128,6 +139,30 @@ export function EnterpriseGrid({
   const sortField = sort?.field ?? '';
   const sortDirection = sort?.direction ?? 'asc';
 
+  const filterValue = filters === undefined ? internalFilters : filters;
+  const normalizedFilters = useMemo(() => normalizeFilters(filterValue), [filterValue]);
+  const activeFilterCount = countActiveFilters(normalizedFilters);
+
+  const updateFilters = useCallback(
+    (next) => {
+      const normalized = normalizeFilters(next);
+      if (filters === undefined) setInternalFilters(normalized);
+      onFiltersChange?.(normalized);
+    },
+    [filters, onFiltersChange],
+  );
+
+  const addFilterFor = useCallback(
+    (field) => {
+      updateFilters({
+        items: [...normalizedFilters.items, createFilterItem(visibleCols, { field })],
+        logicOperator: normalizedFilters.logicOperator,
+      });
+      setFilterOpen(true);
+    },
+    [updateFilters, normalizedFilters, visibleCols],
+  );
+
   const loadServer = useCallback(
     async ({ reset = false } = {}) => {
       if (!serverMode || typeof fetchPage !== 'function') return null;
@@ -139,6 +174,8 @@ export function EnterpriseGrid({
           search,
           sort: sortField,
           direction: sortDirection,
+          filters: normalizedFilters.items,
+          logicOperator: normalizedFilters.logicOperator,
           reset,
         });
         const nextRows = Array.isArray(page?.rows) ? page.rows : [];
@@ -162,7 +199,7 @@ export function EnterpriseGrid({
     },
     // `server.cursor` is read only for "load more"; reloads reset it explicitly.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [serverMode, fetchPage, pageSize, search, sortField, sortDirection],
+    [serverMode, fetchPage, pageSize, search, sortField, sortDirection, normalizedFilters],
   );
 
   useEffect(() => {
@@ -173,9 +210,10 @@ export function EnterpriseGrid({
 
   const baseRows = useMemo(() => {
     if (serverMode) return server.rows;
-    const filtered = filterRows(clientRows, search, visibleFields);
+    const searched = filterRows(clientRows, search, visibleFields);
+    const filtered = applyFilters(searched, normalizedFilters);
     return sort ? sortRows(filtered, sort.field, sort.direction) : filtered;
-  }, [serverMode, server.rows, clientRows, search, visibleFields, sort]);
+  }, [serverMode, server.rows, clientRows, search, visibleFields, normalizedFilters, sort]);
 
   const total = serverMode ? server.total : baseRows.length;
 
@@ -604,6 +642,18 @@ export function EnterpriseGrid({
                 {
                   type: 'button',
                   className: 'og-icon',
+                  title: `Filter by ${column.headerName ?? column.field}`,
+                  'aria-label': `Add filter for ${column.headerName ?? column.field}`,
+                  'aria-pressed': normalizedFilters.items.some((item) => item.field === column.field),
+                  onClick: () => addFilterFor(column.field),
+                },
+                '⌄',
+              ),
+              h(
+                'button',
+                {
+                  type: 'button',
+                  className: 'og-icon',
                   'aria-label': `Pin ${column.headerName ?? column.field} left`,
                   'aria-pressed': column.pinned === 'left',
                   onClick: () => pinColumn(column.field, column.pinned === 'left' ? null : 'left'),
@@ -973,6 +1023,17 @@ export function EnterpriseGrid({
         }),
       ),
       h(
+        'button',
+        {
+          type: 'button',
+          className: 'og-filter-toggle',
+          'aria-expanded': filterOpen,
+          'aria-controls': 'og-enterprise-filters',
+          onClick: () => setFilterOpen((open) => !open),
+        },
+        activeFilterCount ? `Filters (${activeFilterCount})` : 'Filters',
+      ),
+      h(
         'span',
         { className: 'og-muted', role: 'status' },
         serverMode
@@ -982,6 +1043,16 @@ export function EnterpriseGrid({
       serverMode && server.status === 'loading' ? h('span', { className: 'og-muted' }, 'Loading…') : null,
       h('span', { className: 'og-muted' }, 'Arrows, Page Up/Down, Home/End · Ctrl+C/V · Enter to edit'),
     ),
+    filterOpen
+      ? h(FilterPanel, {
+          id: 'og-enterprise-filters',
+          title: filterPanelTitle,
+          columns: visibleCols,
+          value: normalizedFilters,
+          onChange: updateFilters,
+          onClose: () => setFilterOpen(false),
+        })
+      : null,
     serverMode && server.error
       ? h('p', { className: 'og-error', role: 'alert' }, 'Server error: ' + server.error)
       : null,

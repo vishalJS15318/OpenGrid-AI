@@ -10,4 +10,6 @@ Core PHP: `php -S 127.0.0.1:8080 -t examples/php`, open http://127.0.0.1:8080. T
 
 Laravel: see laravel/README.md. It explains local Composer path repositories, provider registration, config publishing and the required tenant-scoped query integration.
 
+Column filters: `DataGrid` and `EnterpriseGrid` include an MUI-DataGrid-style filter panel (column, operator, value, AND/OR) alongside the quick search box. Server-side examples for the same `filters` payload live in [server-side/README.md](server-side/README.md): Node.js, core PHP, Laravel, React, Angular/AngularJS and Next.js.
+
 AI demos are mock-only. Configure a secured server endpoint for real AI; never expose provider API keys in browser code. XLSX demo needs internet for SheetJS CDN. Examples are for development and are not production security configurations.

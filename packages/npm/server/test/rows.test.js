@@ -137,3 +137,82 @@ test('supports offset pagination and clamps the page size', { skip }, async () =
     repo.close();
   }
 });
+
+test('applies MUI-style filter items before paging and counting', { skip }, async () => {
+  const repo = await openSqliteRepository(base);
+  try {
+    const delivered = repo.list({ filters: [{ field: 'status', operator: 'equals', value: 'delivered' }] });
+    assert.equal(delivered.total, 2);
+    assert.deepEqual(delivered.rows.map((row) => row.id), [1, 3]);
+    assert.equal(delivered.filterCount, 1);
+
+    const text = repo.list({ filters: [{ field: 'product', operator: 'contains', value: 'box' }] });
+    assert.deepEqual(text.rows.map((row) => row.id), [1]);
+
+    const notContains = repo.list({ filters: [{ field: 'product', operator: 'doesNotContain', value: 'box' }] });
+    assert.deepEqual(notContains.rows.map((row) => row.id), [2, 3, 4, 5]);
+
+    const range = repo.list({ filters: [{ field: 'units', operator: 'between', value: [4, 10] }] });
+    assert.deepEqual(range.rows.map((row) => row.id), [1, 2, 5]);
+
+    const anyOf = repo.list({ filters: [{ field: 'status', operator: 'isAnyOf', value: ['Delivered', 'Returned'] }] });
+    assert.deepEqual(anyOf.rows.map((row) => row.id), [1, 3, 5]);
+
+    const greater = repo.list({ filters: [{ field: 'units', operator: 'greaterThan', value: 10 }] });
+    assert.deepEqual(greater.rows.map((row) => row.id), [3]);
+
+    const empty = repo.list({ filters: [{ field: 'note', operator: 'isEmpty' }] });
+    assert.equal(empty.total, 5);
+
+    const andFilters = repo.list({
+      filters: [
+        { field: 'status', operator: 'equals', value: 'Delivered' },
+        { field: 'units', operator: 'greaterThan', value: 20 },
+      ],
+      logicOperator: 'and',
+    });
+    assert.deepEqual(andFilters.rows.map((row) => row.id), [3]);
+
+    const orFilters = repo.list({
+      filters: [
+        { field: 'status', operator: 'equals', value: 'Returned' },
+        { field: 'units', operator: 'lessThan', value: 3 },
+      ],
+      logicOperator: 'or',
+    });
+    assert.deepEqual(orFilters.rows.map((row) => row.id), [4, 5]);
+
+    // The object form carries its own logic when no query-level override exists.
+    const embeddedLogic = repo.list({
+      filters: {
+        items: [
+          { field: 'status', operator: 'equals', value: 'Returned' },
+          { field: 'units', operator: 'lessThan', value: 3 },
+        ],
+        logicOperator: 'or',
+      },
+    });
+    assert.deepEqual(embeddedLogic.rows.map((row) => row.id), [4, 5]);
+    assert.equal(embeddedLogic.logicOperator, 'or');
+
+    const combined = repo.list({
+      search: 'tape',
+      filters: [{ field: 'units', operator: 'lessThan', value: 5 }],
+    });
+    assert.deepEqual(combined.rows.map((row) => row.id), [2]);
+
+    const wildcard = repo.list({ filters: [{ field: 'product', operator: 'contains', value: '%' }] });
+    assert.deepEqual(wildcard.rows.map((row) => row.id), [3], 'percent is treated as text, not a wildcard');
+
+    const injection = repo.list({
+      filters: [{ field: 'status', operator: 'equals', value: "' OR 1=1; DROP TABLE orders; --" }],
+    });
+    assert.equal(injection.total, 0);
+    assert.equal(repo.count(''), 5);
+
+    assert.throws(() => repo.list({ filters: [{ field: 'nope', operator: 'equals', value: 'x' }] }), /Unsupported filter field/);
+    assert.throws(() => repo.list({ filters: [{ field: 'status', operator: 'evil', value: 'x' }] }), /Unsupported filter operator/);
+  } finally {
+    repo.close();
+  }
+});

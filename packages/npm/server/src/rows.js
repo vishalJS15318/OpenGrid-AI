@@ -1,5 +1,6 @@
 import { mkdirSync } from 'node:fs';
 import path from 'node:path';
+import { compileFilters } from './filters.js';
 
 const IDENTIFIER = /^[A-Za-z_][A-Za-z0-9_]*$/;
 const TYPES = new Set(['INTEGER', 'REAL', 'TEXT', 'BLOB']);
@@ -99,13 +100,29 @@ export function createRowsRepository({ db, table = 'rows', columns, idField = 'i
     if (!needle || searchable.length === 0) return { sql: '', params: [] };
     const escaped = needle.replaceAll('\\', '\\\\').replaceAll('%', '\\%').replaceAll('_', '\\_');
     return {
-      sql: ' WHERE (' + searchable.map((column) => `LOWER(CAST(${quote(column.name)} AS TEXT)) LIKE ? ESCAPE '\\'`).join(' OR ') + ')',
+      sql: '(' + searchable.map((column) => `LOWER(CAST(${quote(column.name)} AS TEXT)) LIKE ? ESCAPE '\\'`).join(' OR ') + ')',
       params: searchable.map(() => `%${escaped.toLowerCase()}%`),
     };
   }
 
-  function count(search) {
-    const { sql, params } = searchClause(search);
+  /**
+   * Combine the free-text search and the structured filter panel payload.
+   * Both halves are built from server-side allow-lists and bound parameters.
+   */
+  function whereClause(search, filters, logicOperator) {
+    const searchPart = searchClause(search);
+    const filterPart = compileFilters(filters, schema, logicOperator);
+    const parts = [searchPart.sql, filterPart.sql].filter(Boolean);
+    return {
+      sql: parts.length ? ' WHERE ' + parts.join(' AND ') : '',
+      params: [...searchPart.params, ...filterPart.params],
+      filterCount: filterPart.count,
+      logicOperator: filterPart.logicOperator,
+    };
+  }
+
+  function count(search, filters = [], logicOperator) {
+    const { sql, params } = whereClause(search, filters, logicOperator);
     return Number(db.prepare(`SELECT COUNT(*) AS count FROM ${tableName}${sql}`).get(...params).count);
   }
 
@@ -115,15 +132,21 @@ export function createRowsRepository({ db, table = 'rows', columns, idField = 'i
    */
   function list(options = {}) {
     const search = options.search ?? '';
+    const filters = options.filters ?? [];
+    const requestedLogic = options.logicOperator ?? options.logic;
     const sortName = String(options.sort ?? idField);
     if (!sortable.has(sortName)) throw new Error('Unsupported sort field: ' + sortName);
     const direction = options.direction === 'desc' ? 'desc' : 'asc';
     const limit = Math.max(1, Math.min(200, Math.floor(Number(options.limit ?? options.pageSize ?? 50)) || 50));
-    const sortColumn = sortable.get(sortName);
     const sortSql = quote(sortName);
     const operator = direction === 'asc' ? '>' : '<';
-    const total = count(search);
-    const { sql: where, params } = searchClause(search);
+    const {
+      sql: where,
+      params,
+      filterCount,
+      logicOperator,
+    } = whereClause(search, filters, requestedLogic);
+    const total = count(search, filters, requestedLogic);
 
     let keysetSql = '';
     const keysetParams = [];
@@ -163,6 +186,8 @@ export function createRowsRepository({ db, table = 'rows', columns, idField = 'i
       pageCount: Math.ceil(total / limit),
       sort: sortName,
       direction,
+      filterCount,
+      logicOperator,
       generatedAt: clock(),
     };
   }

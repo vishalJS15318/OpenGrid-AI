@@ -33,6 +33,29 @@ final class Grid
             }));
         }
 
+        $filters = self::normalizeFilters($options['filters'] ?? []);
+        $logic = strtolower((string) ($options['logic'] ?? $options['logicOperator'] ?? $filters['logicOperator'])) === 'or'
+            ? 'or'
+            : 'and';
+        if ($filters['items'] !== []) {
+            $rows = array_values(array_filter($rows, static function (array $row) use ($filters, $logic): bool {
+                if ($logic === 'or') {
+                    foreach ($filters['items'] as $item) {
+                        if (self::matchesFilter($row, $item)) {
+                            return true;
+                        }
+                    }
+                    return false;
+                }
+                foreach ($filters['items'] as $item) {
+                    if (!self::matchesFilter($row, $item)) {
+                        return false;
+                    }
+                }
+                return true;
+            }));
+        }
+
         $sort = $options['sort'] ?? null;
         if (is_string($sort) && $sort !== '') {
             $direction = ($options['direction'] ?? 'asc') === 'desc' ? -1 : 1;
@@ -285,6 +308,175 @@ final class Grid
         }
         $number = (float) $value;
         return is_finite($number) ? $number : null;
+    }
+
+    /**
+     * Normalise a filter panel payload from an array or a JSON query value.
+     * Mirrors `normalizeFilters` in `@opengrid-ai/core`.
+     *
+     * @return array{items: list<array{field: string, operator: string, value: mixed}>, logicOperator: string}
+     */
+    public static function normalizeFilters(mixed $input): array
+    {
+        $source = $input;
+        if (is_string($source)) {
+            $trimmed = trim($source);
+            $decoded = $trimmed === '' ? null : json_decode($trimmed, true);
+            $source = is_array($decoded) ? $decoded : [];
+        }
+        if (!is_array($source)) {
+            $source = [];
+        }
+
+        $items = array_is_list($source) ? $source : ($source['items'] ?? $source['filters'] ?? []);
+        if (!is_array($items)) {
+            $items = [];
+        }
+        $logic = strtolower((string) ($source['logicOperator'] ?? $source['logic'] ?? 'and')) === 'or' ? 'or' : 'and';
+
+        $aliases = [
+            '=' => 'equals', '==' => 'equals', 'is' => 'equals',
+            '!=' => 'doesNotEqual', '<>' => 'doesNotEqual', 'not' => 'doesNotEqual',
+            'notContains' => 'doesNotContain',
+            '>' => 'greaterThan', 'after' => 'greaterThan',
+            '>=' => 'greaterThanOrEqual',
+            '<' => 'lessThan', 'before' => 'lessThan',
+            '<=' => 'lessThanOrEqual',
+            'in' => 'isAnyOf',
+        ];
+
+        $normalised = [];
+        foreach (array_slice($items, 0, 50) as $item) {
+            if (!is_array($item) || !isset($item['field'])) {
+                continue;
+            }
+            $operator = (string) ($item['operator'] ?? 'contains');
+            $operator = $aliases[$operator] ?? $operator;
+            $value = self::limitFilterValue($item['value'] ?? '');
+            if ($operator === 'between' && !is_array($value)) {
+                $value = [$value, self::limitFilterValue($item['valueTo'] ?? '')];
+            }
+            $normalised[] = [
+                'field' => (string) $item['field'],
+                'operator' => $operator,
+                'value' => $value,
+            ];
+        }
+
+        return ['items' => $normalised, 'logicOperator' => $logic];
+    }
+
+    /**
+     * Bound the filter payload the same way the JavaScript core does: at most
+     * 50 values per item and 200 characters per value.
+     */
+    private static function limitFilterValue(mixed $value): mixed
+    {
+        if (is_array($value)) {
+            return array_map(
+                static fn (mixed $entry): mixed => self::limitFilterValue($entry),
+                array_slice($value, 0, 50),
+            );
+        }
+        if (is_string($value)) {
+            return mb_substr($value, 0, 200);
+        }
+        return $value;
+    }
+
+    private static function isActiveFilter(array $item): bool
+    {
+        if (in_array($item['operator'] ?? '', ['isEmpty', 'isNotEmpty'], true)) {
+            return true;
+        }
+        $value = $item['value'] ?? '';
+        if (is_array($value)) {
+            foreach ($value as $entry) {
+                if ($entry !== '' && $entry !== null) {
+                    return true;
+                }
+            }
+            return false;
+        }
+        return $value !== '' && $value !== null;
+    }
+
+    private static function matchesFilter(array $row, array $item): bool
+    {
+        $field = (string) ($item['field'] ?? '');
+        if ($field === '') {
+            return true;
+        }
+        $operator = (string) ($item['operator'] ?? 'contains');
+        $raw = $row[$field] ?? null;
+        if ($operator === 'isEmpty') {
+            return $raw === null || $raw === '';
+        }
+        if ($operator === 'isNotEmpty') {
+            return !($raw === null || $raw === '');
+        }
+        if (!self::isActiveFilter($item)) {
+            return true;
+        }
+        if (
+            $raw === null
+            && in_array($operator, ['greaterThan', 'greaterThanOrEqual', 'lessThan', 'lessThanOrEqual', 'between'], true)
+        ) {
+            return false;
+        }
+        $value = $item['value'] ?? '';
+        $text = $raw === null ? '' : (string) $raw;
+
+        return match ($operator) {
+            'contains' => str_contains(mb_strtolower($text), mb_strtolower((string) $value)),
+            'doesNotContain' => !str_contains(mb_strtolower($text), mb_strtolower((string) $value)),
+            'equals' => self::valuesEqual($raw, $value),
+            'doesNotEqual' => !self::valuesEqual($raw, $value),
+            'startsWith' => str_starts_with(mb_strtolower($text), mb_strtolower((string) $value)),
+            'endsWith' => str_ends_with(mb_strtolower($text), mb_strtolower((string) $value)),
+            'greaterThan' => self::compareValues($raw, $value) > 0,
+            'greaterThanOrEqual' => self::compareValues($raw, $value) >= 0,
+            'lessThan' => self::compareValues($raw, $value) < 0,
+            'lessThanOrEqual' => self::compareValues($raw, $value) <= 0,
+            'between' => (static function () use ($raw, $value, $item): bool {
+                $pair = is_array($value) ? $value : [$value, $item['valueTo'] ?? ''];
+                if (count($pair) < 2 || (string) $pair[0] === '' || (string) $pair[1] === '') {
+                    return true;
+                }
+                return self::compareValues($raw, $pair[0]) >= 0 && self::compareValues($raw, $pair[1]) <= 0;
+            })(),
+            'isAnyOf' => (static function () use ($raw, $value): bool {
+                $list = is_array($value) ? $value : explode(',', (string) $value);
+                foreach ($list as $entry) {
+                    $entry = trim((string) $entry);
+                    if ($entry !== '' && self::valuesEqual($raw, $entry)) {
+                        return true;
+                    }
+                }
+                return false;
+            })(),
+            default => true,
+        };
+    }
+
+    private static function valuesEqual(mixed $left, mixed $right): bool
+    {
+        $a = self::numericValue($left);
+        $b = self::numericValue($right);
+        if ($a !== null && $b !== null) {
+            return abs($a - $b) < 1e-12;
+        }
+        return mb_strtolower(trim((string) $left)) === mb_strtolower(trim((string) $right));
+    }
+
+    private static function compareValues(mixed $left, mixed $right): int
+    {
+        $a = self::numericValue($left);
+        $b = self::numericValue($right);
+        if ($a !== null && $b !== null) {
+            return $a <=> $b;
+        }
+        return strnatcasecmp((string) $left, (string) $right);
     }
 
     private static function addMetric(array &$cells, string $key, float $value): void

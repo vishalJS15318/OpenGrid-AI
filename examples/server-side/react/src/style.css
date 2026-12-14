@@ -1,0 +1,42 @@
+body {
+  margin: 0;
+  font: 15px/1.5 system-ui, -apple-system, 'Segoe UI', sans-serif;
+  color: #182230;
+  background: #f6f8fb;
+}
+
+main {
+  max-width: 1180px;
+  margin: 0 auto;
+  padding: 28px 20px 60px;
+}
+
+h1 {
+  font-size: 24px;
+  margin: 0 0 6px;
+}
+
+h2 {
+  font-size: 17px;
+  margin: 28px 0 8px;
+}
+
+.muted {
+  color: #667085;
+}
+
+code {
+  background: #eef2f7;
+  padding: 1px 5px;
+  border-radius: 4px;
+}
+
+.payload {
+  margin: 0;
+  padding: 14px 16px;
+  background: #0f172a;
+  color: #d7e3f4;
+  border-radius: 8px;
+  overflow: auto;
+  font-size: 13px;
+}

@@ -2,6 +2,7 @@ export * from './formula.js';
 export * from './enterprise.js';
 export * from './ai.js';
 export * from './interaction.js';
+export * from './filter.js';
 
 export function sortRows(rows, field, direction = 'asc') {
   const sign = direction === 'desc' ? -1 : 1;
@@ -17,14 +18,6 @@ export function sortRows(rows, field, direction = 'asc') {
         : String(x).localeCompare(String(y), undefined, { numeric: true })) * sign
     );
   });
-}
-
-export function filterRows(rows, query, fields) {
-  const needle = String(query ?? '').trim().toLowerCase();
-  if (!needle) return [...rows];
-  return rows.filter((row) =>
-    fields.some((field) => String(row?.[field] ?? '').toLowerCase().includes(needle)),
-  );
 }
 
 export function paginateRows(rows, page = 0, pageSize = 25) {

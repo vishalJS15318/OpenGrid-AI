@@ -186,6 +186,96 @@
   min-width: 220px;
 }
 
+.og-filter-toggle[aria-expanded='true'] {
+  background: #0b6bcb;
+  border-color: #0b6bcb;
+  color: #fff;
+}
+
+.og-filter-panel {
+  border-top: 1px solid #e5e7eb;
+  background: #fbfcfe;
+  padding: 10px 12px 12px;
+}
+
+.og-filter-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 8px;
+}
+
+.og-filter-head .og-icon {
+  margin-left: auto;
+}
+
+.og-filter-list {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.og-filter-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+}
+
+.og-filter-row select,
+.og-filter-value {
+  padding: 5px 8px;
+  border: 1px solid #cfd6e0;
+  border-radius: 6px;
+  background: #fff;
+  font: inherit;
+}
+
+.og-filter-field {
+  min-width: 140px;
+}
+
+.og-filter-operator {
+  min-width: 120px;
+}
+
+.og-filter-value {
+  min-width: 160px;
+}
+
+.og-filter-between {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.og-filter-between .og-filter-value {
+  min-width: 110px;
+}
+
+.og-filter-unary {
+  color: #98a2b3;
+  padding: 0 8px;
+}
+
+.og-filter-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin-top: 10px;
+}
+
+.og-filter-empty {
+  margin: 4px 0;
+}
+
+.og-grid .og-filter-panel button,
+.og-enterprise .og-filter-panel button {
+  padding: 4px 9px;
+}
+
 .og-grid input[type='search'],
 .og-grid input[type='text'],
 .og-enterprise input[type='search'] {

@@ -82,20 +82,32 @@ Then `$this->authorize('update', $row)` in your own controllers.
 
 | Method | Path | Gate | Purpose |
 | --- | --- | --- | --- |
-| GET | `/opengrid/rows` | `opengrid.read` | Offset or keyset paging, search, allow-listed sort |
+| GET | `/opengrid/rows` | `opengrid.read` | Offset or keyset paging, search, allow-listed sort, MUI-style column filters |
 | GET | `/opengrid/rows/export` | `opengrid.export` | Streamed, formula-safe CSV |
 | GET | `/opengrid/audit` | `opengrid.audit` | Tenant audit tail plus chain verification |
 | GET | `/opengrid/permissions` | auth | Effective abilities for the current principal |
 
 `GET /opengrid/rows` accepts `page`, `pageSize`, `search`, `sort`,
-`direction` and `cursor`. Unknown sort fields fall back to
+`direction`, `cursor`, `filters` and `logic`. Unknown sort fields fall back to
 `opengrid-ai.default_sort`; the tenant and column names never come from the
 request. Passing `cursor` switches to keyset paging:
 
 ```bash
 curl -H 'Authorization: Bearer …' \
   'https://app.test/opengrid/rows?search=pallet&sort=revenue&direction=desc&pageSize=25'
+
+# Column filters use the same shape as the React filter panel.
+curl -H 'Authorization: Bearer …' \
+  'https://app.test/opengrid/rows?logic=and&filters=%5B%7B%22field%22%3A%22status%22%2C%22operator%22%3A%22equals%22%2C%22value%22%3A%22Delivered%22%7D%5D'
 ```
+
+`filters` is URL-encoded JSON: an array of `{ field, operator, value }` or
+`{ items, logicOperator }`. Fields must be in the configured `columns`
+allow-list and operators must be one of `contains`, `doesNotContain`,
+`equals`, `doesNotEqual`, `startsWith`, `endsWith`, `isEmpty`,
+`isNotEmpty`, `greaterThan`, `greaterThanOrEqual`, `lessThan`,
+`lessThanOrEqual`, `between`, `isAnyOf`. Search and filters are combined with
+AND; `logic=or` combines the filter items with OR.
 
 ```json
 {

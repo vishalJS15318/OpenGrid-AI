@@ -1,6 +1,16 @@
-import React, { useEffect, useMemo, useRef, useState } from 'react';
-import { filterRows, paginateRows, sortRows, toSafeCsv } from '@opengrid-ai/core';
+import React, { useEffect, useMemo, useState } from 'react';
+import {
+  applyFilters,
+  countActiveFilters,
+  createFilterItem,
+  filterRows,
+  normalizeFilters,
+  paginateRows,
+  sortRows,
+  toSafeCsv,
+} from '@opengrid-ai/core';
 import { createFormatters, downloadBlob, formatCell } from './format.js';
+import { FilterPanel } from './FilterPanel.js';
 
 const h = React.createElement;
 
@@ -20,16 +30,29 @@ export function DataGrid({
   locale,
   currency,
   emptyMessage = 'No rows match this search.',
+  defaultFilters,
+  filters,
+  onFiltersChange,
+  filterPanelTitle = 'Filters',
 }) {
   const [query, setQuery] = useState('');
   const [sort, setSort] = useState(null);
   const [page, setPage] = useState(0);
   const [selected, setSelected] = useState([]);
   const [announcement, setAnnouncement] = useState('');
+  const [filterOpen, setFilterOpen] = useState(false);
+  const [internalFilters, setInternalFilters] = useState(() => normalizeFilters(defaultFilters));
   const format = useMemo(() => createFormatters({ locale, currency }), [locale, currency]);
   const fields = useMemo(() => columns.map((column) => column.field), [columns]);
+  const filterValue = filters === undefined ? internalFilters : filters;
+  const normalizedFilters = useMemo(() => normalizeFilters(filterValue), [filterValue]);
+  const activeFilterCount = countActiveFilters(normalizedFilters);
 
-  const filtered = useMemo(() => filterRows(rows, query, fields), [rows, query, fields]);
+  const searched = useMemo(() => filterRows(rows, query, fields), [rows, query, fields]);
+  const filtered = useMemo(
+    () => applyFilters(searched, normalizedFilters),
+    [searched, normalizedFilters],
+  );
   const ordered = useMemo(
     () => (sort ? sortRows(filtered, sort.field, sort.direction) : filtered),
     [filtered, sort],
@@ -43,7 +66,22 @@ export function DataGrid({
 
   useEffect(() => {
     setPage(0);
-  }, [query, pageSize]);
+  }, [query, pageSize, normalizedFilters]);
+
+  function updateFilters(next) {
+    const normalized = normalizeFilters(next);
+    if (filters === undefined) setInternalFilters(normalized);
+    onFiltersChange?.(normalized);
+    setPage(0);
+  }
+
+  function addFilterFor(field) {
+    updateFilters({
+      items: [...normalizedFilters.items, createFilterItem(columns, { field })],
+      logicOperator: normalizedFilters.logicOperator,
+    });
+    setFilterOpen(true);
+  }
 
   const selectedSet = useMemo(() => new Set(selected), [selected]);
 
@@ -107,10 +145,31 @@ export function DataGrid({
           onChange: (event) => setQuery(event.target.value),
         }),
       ),
+      h(
+        'button',
+        {
+          type: 'button',
+          className: 'og-filter-toggle',
+          'aria-expanded': filterOpen,
+          'aria-controls': 'og-datagrid-filters',
+          onClick: () => setFilterOpen((open) => !open),
+        },
+        activeFilterCount ? `Filters (${activeFilterCount})` : 'Filters',
+      ),
       h('span', { className: 'og-muted', role: 'status' },
         `${filtered.length.toLocaleString()} of ${rows.length.toLocaleString()} rows`),
       h('button', { type: 'button', onClick: exportCsv }, 'Export CSV'),
     ),
+    filterOpen
+      ? h(FilterPanel, {
+          id: 'og-datagrid-filters',
+          title: filterPanelTitle,
+          columns,
+          value: normalizedFilters,
+          onChange: updateFilters,
+          onClose: () => setFilterOpen(false),
+        })
+      : null,
     h(
       'div',
       { className: 'og-table-wrap' },
@@ -149,14 +208,33 @@ export function DataGrid({
                       : 'none',
                 },
                 h(
-                  'button',
-                  {
-                    type: 'button',
-                    className: 'og-sort',
-                    onClick: () => changeSort(column.field),
-                  },
-                  column.headerName ?? column.field,
-                  sort?.field === column.field ? (sort.direction === 'asc' ? ' ▲' : ' ▼') : '',
+                  'span',
+                  { className: 'og-th-label' },
+                  h(
+                    'button',
+                    {
+                      type: 'button',
+                      className: 'og-sort',
+                      onClick: () => changeSort(column.field),
+                    },
+                    column.headerName ?? column.field,
+                    sort?.field === column.field ? (sort.direction === 'asc' ? ' ▲' : ' ▼') : '',
+                  ),
+                ),
+                h(
+                  'span',
+                  { className: 'og-th-tools' },
+                  h(
+                    'button',
+                    {
+                      type: 'button',
+                      className: 'og-icon',
+                      title: `Filter by ${column.headerName ?? column.field}`,
+                      'aria-label': `Add filter for ${column.headerName ?? column.field}`,
+                      onClick: () => addFilterFor(column.field),
+                    },
+                    '⌄',
+                  ),
                 ),
               ),
             ),

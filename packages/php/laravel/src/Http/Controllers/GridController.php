@@ -43,6 +43,9 @@ final class GridController extends Controller
             'sort' => ['sometimes', 'string', 'max:64'],
             'direction' => ['sometimes', 'in:asc,desc'],
             'cursor' => ['sometimes', 'string', 'max:2048'],
+            'filters' => ['sometimes'],
+            'logic' => ['sometimes', 'in:and,or'],
+            'logicOperator' => ['sometimes', 'in:and,or'],
         ]);
 
         $tenant = $this->tenant();
@@ -54,9 +57,14 @@ final class GridController extends Controller
             : (string) config('opengrid-ai.default_sort', $model->getKeyName());
         $direction = ($data['direction'] ?? 'asc') === 'desc' ? 'desc' : 'asc';
         $search = trim((string) ($data['search'] ?? ''));
+        $filters = Grid::normalizeFilters($data['filters'] ?? []);
+        $logic = strtolower((string) ($data['logic'] ?? $data['logicOperator'] ?? $filters['logicOperator'])) === 'or'
+            ? 'or'
+            : 'and';
 
         $query = $model->newQuery()->select($columns);
         $this->applySearch($query, $model, $search);
+        $this->applyFilters($query, $model, $filters['items'], $logic, $columns);
         $query->orderBy($sort, $direction);
         if ($sort !== $model->getKeyName()) {
             $query->orderBy($model->getKeyName());
@@ -89,6 +97,8 @@ final class GridController extends Controller
 
         $this->audit->record('grid.read', [
             'search' => $search,
+            'filters' => count($filters['items']),
+            'logic' => $logic,
             'sort' => $sort,
             'direction' => $direction,
             'mode' => $payload['mode'],
@@ -107,6 +117,9 @@ final class GridController extends Controller
             'search' => ['sometimes', 'string', 'max:200'],
             'sort' => ['sometimes', 'string', 'max:64'],
             'direction' => ['sometimes', 'in:asc,desc'],
+            'filters' => ['sometimes'],
+            'logic' => ['sometimes', 'in:and,or'],
+            'logicOperator' => ['sometimes', 'in:and,or'],
         ]);
 
         $tenant = $this->tenant();
@@ -116,16 +129,23 @@ final class GridController extends Controller
             ? $data['sort']
             : (string) config('opengrid-ai.default_sort', $model->getKeyName());
         $direction = ($data['direction'] ?? 'asc') === 'desc' ? 'desc' : 'asc';
+        $filters = Grid::normalizeFilters($data['filters'] ?? []);
+        $logic = strtolower((string) ($data['logic'] ?? $data['logicOperator'] ?? $filters['logicOperator'])) === 'or'
+            ? 'or'
+            : 'and';
 
         $query = $model->newQuery()->select($columns)->orderBy($sort, $direction);
         if ($sort !== $model->getKeyName()) {
             $query->orderBy($model->getKeyName());
         }
         $this->applySearch($query, $model, trim((string) ($data['search'] ?? '')));
+        $this->applyFilters($query, $model, $filters['items'], $logic, $columns);
 
         $count = (clone $query)->count();
         $this->audit->record('grid.export', [
             'search' => $data['search'] ?? '',
+            'filters' => count($filters['items']),
+            'logic' => $logic,
             'sort' => $sort,
             'direction' => $direction,
             'rows' => $count,
@@ -216,6 +236,134 @@ final class GridController extends Controller
                     'LOWER(' . $grammar->wrap($model->getTable() . '.' . $field) . ') LIKE ?',
                     [$needle],
                 );
+            }
+        });
+    }
+
+    /**
+     * Apply the MUI-style filter panel payload to an Eloquent query.
+     *
+     * @param list<array{field: string, operator: string, value: mixed}> $items
+     * @param list<string> $columns
+     */
+    private function applyFilters(Builder $query, Model $model, array $items, string $logic, array $columns): void
+    {
+        if ($items === []) {
+            return;
+        }
+
+        $grammar = $query->getQuery()->getGrammar();
+        $table = $model->getTable();
+        $wrap = static fn (string $field): string => $grammar->wrap($table . '.' . $field);
+
+        $query->where(function (Builder $outer) use ($items, $logic, $columns, $wrap): void {
+            $applied = 0;
+            foreach ($items as $item) {
+                $field = (string) ($item['field'] ?? '');
+                $operator = (string) ($item['operator'] ?? '');
+                if ($field === '' || !in_array($field, $columns, true)) {
+                    throw new RuntimeException('Unsupported filter field: ' . $field);
+                }
+                if (!in_array($operator, [
+                    'contains', 'doesNotContain', 'equals', 'doesNotEqual', 'startsWith', 'endsWith',
+                    'isEmpty', 'isNotEmpty', 'greaterThan', 'greaterThanOrEqual', 'lessThan',
+                    'lessThanOrEqual', 'between', 'isAnyOf',
+                ], true)) {
+                    throw new RuntimeException('Unsupported filter operator: ' . $operator);
+                }
+
+                $value = $item['value'] ?? '';
+                $unary = in_array($operator, ['isEmpty', 'isNotEmpty'], true);
+                if (!$unary) {
+                    if ($operator === 'between') {
+                        $pair = is_array($value) ? $value : [$value, $item['valueTo'] ?? ''];
+                        if (count($pair) < 2 || (string) $pair[0] === '' || (string) $pair[1] === '') {
+                            continue;
+                        }
+                    } elseif ($operator === 'isAnyOf') {
+                        $list = is_array($value) ? $value : explode(',', (string) $value);
+                        $list = array_values(array_filter(array_map(static fn ($entry): string => trim((string) $entry), $list), static fn (string $entry): bool => $entry !== ''));
+                        if ($list === []) {
+                            continue;
+                        }
+                        $value = array_slice($list, 0, 50);
+                    } elseif ((string) $value === '' || $value === null) {
+                        continue;
+                    }
+                }
+
+                $column = $wrap($field);
+                $apply = static function (Builder $inner) use ($field, $column, $operator, $value, $item): void {
+                    if ($operator === 'isEmpty') {
+                        $inner->where(static function (Builder $nested) use ($field): void {
+                            $nested->whereNull($field)->orWhere($field, '=', '');
+                        });
+                        return;
+                    }
+                    if ($operator === 'isNotEmpty') {
+                        $inner->whereNotNull($field)->where($field, '<>', '');
+                        return;
+                    }
+
+                    if (in_array($operator, ['contains', 'doesNotContain', 'startsWith', 'endsWith'], true)) {
+                        $needle = mb_strtolower((string) $value);
+                        $pattern = match ($operator) {
+                            'startsWith' => $needle . '%',
+                            'endsWith' => '%' . $needle,
+                            'doesNotContain' => '%' . $needle . '%',
+                            default => '%' . $needle . '%',
+                        };
+                        if ($operator === 'doesNotContain') {
+                            $inner->whereRaw('(' . $column . ' IS NULL OR LOWER(' . $column . ') NOT LIKE ?)', [$pattern]);
+                        } else {
+                            $inner->whereRaw('LOWER(' . $column . ') LIKE ?', [$pattern]);
+                        }
+                        return;
+                    }
+
+                    if ($operator === 'equals' || $operator === 'doesNotEqual') {
+                        $needle = mb_strtolower((string) $value);
+                        if ($operator === 'equals') {
+                            $inner->whereRaw('LOWER(' . $column . ') = ?', [$needle]);
+                        } else {
+                            $inner->whereRaw('(' . $column . ' IS NULL OR LOWER(' . $column . ') <> ?)', [$needle]);
+                        }
+                        return;
+                    }
+
+                    if ($operator === 'between') {
+                        $pair = is_array($value) ? $value : [$value, $item['valueTo'] ?? ''];
+                        $inner->whereBetween($field, [$pair[0], $pair[1]]);
+                        return;
+                    }
+
+                    if ($operator === 'isAnyOf') {
+                        $list = is_array($value) ? $value : explode(',', (string) $value);
+                        $inner->whereIn($field, array_values(array_filter(array_map(
+                            static fn ($entry): string => trim((string) $entry),
+                            $list,
+                        ), static fn (string $entry): bool => $entry !== '')));
+                        return;
+                    }
+
+                    $symbol = match ($operator) {
+                        'greaterThan' => '>',
+                        'greaterThanOrEqual' => '>=',
+                        'lessThan' => '<',
+                        'lessThanOrEqual' => '<=',
+                        default => null,
+                    };
+                    if ($symbol !== null) {
+                        $inner->whereRaw($column . ' ' . $symbol . ' ?', [$value]);
+                    }
+                };
+
+                if ($logic === 'or' && $applied > 0) {
+                    $outer->orWhere($apply);
+                } else {
+                    $outer->where($apply);
+                }
+                $applied++;
             }
         });
     }

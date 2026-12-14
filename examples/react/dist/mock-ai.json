@@ -1,1 +1,1 @@
-{"formula":"[units]*[unitPrice]","explanation":"Static mock response. Point the assistant at the secured server endpoint for a real model."}
+{"formula":"[units]*2","explanation":"Static mock response: double the units. It is re-validated against the visible columns in the browser. Point the assistant at the secured server endpoint for a real model."}

@@ -183,6 +183,15 @@ export function createApp({
         if (!repository) throw new HttpError(503, 'Row repository is not configured');
         let result;
         try {
+          const rawFilters = url.searchParams.get('filters');
+          let filters = [];
+          if (rawFilters) {
+            try {
+              filters = JSON.parse(rawFilters);
+            } catch {
+              throw new Error('filters must be valid JSON');
+            }
+          }
           result = repository.list({
             search: url.searchParams.get('search') ?? url.searchParams.get('q') ?? '',
             sort: url.searchParams.get('sort') ?? undefined,
@@ -190,6 +199,8 @@ export function createApp({
             limit: url.searchParams.get('limit') ?? url.searchParams.get('pageSize') ?? undefined,
             page: url.searchParams.get('page') ?? undefined,
             cursor: url.searchParams.get('cursor') ?? undefined,
+            filters,
+            logicOperator: url.searchParams.get('logic') ?? url.searchParams.get('logicOperator') ?? undefined,
           });
         } catch (error) {
           throw new HttpError(400, error.message);

@@ -104,8 +104,33 @@ test('maps row query parameters to the repository', async () => {
       limit: '25',
       page: '0',
       cursor: undefined,
+      filters: [],
+      logicOperator: undefined,
     });
     assert.equal((await response.json()).total, 1);
+  });
+});
+
+test('forwards the filter payload and logic to the repository', async () => {
+  const repository = fakeRepository();
+  await withServer({ repository }, async ({ url }) => {
+    const filters = encodeURIComponent(
+      JSON.stringify([{ field: 'status', operator: 'equals', value: 'Delivered' }]),
+    );
+    const response = await fetch(`${url}/api/opengrid/rows?filters=${filters}&logic=or`);
+    assert.equal(response.status, 200);
+    assert.deepEqual(repository.calls[0].filters, [
+      { field: 'status', operator: 'equals', value: 'Delivered' },
+    ]);
+    assert.equal(repository.calls[0].logicOperator, 'or');
+  });
+});
+
+test('rejects malformed filter JSON with a 400', async () => {
+  await withServer({ repository: fakeRepository() }, async ({ url }) => {
+    const response = await fetch(url + '/api/opengrid/rows?filters=%7Bnot-json');
+    assert.equal(response.status, 400);
+    assert.equal((await response.json()).error, 'filters must be valid JSON');
   });
 });
 
