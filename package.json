@@ -1,1 +1,10 @@
-{"name":"opengrid-ai","private":true,"workspaces":["packages/npm/*"]}
+{
+  "name": "opengrid-ai",
+  "private": true,
+  "workspaces": [
+    "packages/npm/*"
+  ],
+  "scripts": {
+    "test": "npm run test --workspace=@opengrid-ai/core"
+  }
+}
