@@ -1,6 +1,7 @@
-import { toSafeCsv } from '../../../packages/npm/core/src/index.js';
+import { normalizeFilters, toSafeCsv } from '../../../packages/npm/core/src/index.js';
 import { orderColumns } from '../../data/orders.js';
 import { announce, download, el, formatValue, statGrid, statusPill } from './ui.js';
+import { renderFilterPanel } from './filter-ui.js';
 
 const $ = (id) => document.getElementById(id);
 const columns = orderColumns.filter((column) =>
@@ -18,7 +19,18 @@ const sortable = [
 $('sort').replaceChildren(...sortable.map(([value, label]) => el('option', { value, text: label })));
 $('sort').value = 'orderedAt';
 
-const state = { search: '', sort: 'orderedAt', direction: 'desc', limit: 25, cursor: null, rows: [], total: 0, hasMore: false, column: orderColumns[0]?.field };
+const state = {
+  search: '',
+  sort: 'orderedAt',
+  direction: 'desc',
+  limit: 25,
+  cursor: null,
+  rows: [],
+  total: 0,
+  hasMore: false,
+  filters: { items: [], logicOperator: 'and' },
+  filtersOpen: true,
+};
 
 function headers(extra = {}) {
   const result = { Accept: 'application/json', ...extra };
@@ -47,6 +59,32 @@ function chipRow() {
     el('th', { scope: 'col', class: 'num', text: 'Revenue' }),
     el('th', { scope: 'col', text: 'Ordered' }),
   );
+}
+
+function renderFilters() {
+  const panel = $('filter-panel');
+  panel.hidden = !state.filtersOpen;
+  $('filters-toggle').setAttribute('aria-expanded', String(state.filtersOpen));
+  const active = state.filters.items.filter((item) => {
+    if (!item.field) return false;
+    if (item.operator === 'isEmpty' || item.operator === 'isNotEmpty') return true;
+    if (item.operator === 'between') {
+      const pair = Array.isArray(item.value) ? item.value : [item.value, item.valueTo];
+      return pair.length >= 2 && String(pair[0] ?? '') !== '' && String(pair[1] ?? '') !== '';
+    }
+    if (Array.isArray(item.value)) return item.value.some((entry) => String(entry ?? '').trim() !== '');
+    return String(item.value ?? '') !== '';
+  }).length;
+  $('filters-toggle').textContent = active ? `Filters (${active})` : 'Filters';
+  if (!state.filtersOpen) return;
+  renderFilterPanel(panel, {
+    columns,
+    value: state.filters,
+    onChange: (next) => {
+      state.filters = normalizeFilters(next);
+      load({ reset: true });
+    },
+  });
 }
 
 function render() {
@@ -83,13 +121,14 @@ function render() {
   );
   $('more').disabled = !state.hasMore;
   $('page').textContent = `${state.rows.length.toLocaleString('en-IN')} of ${state.total.toLocaleString('en-IN')} rows loaded · ${state.hasMore ? 'more available' : 'end reached'}`;
+  renderFilters();
 }
 
 async function load({ reset = false } = {}) {
   if (reset) {
     state.rows = [];
     state.cursor = null;
-    $('status').textContent = 'Loading…';
+    $('status').textContent = 'Loading...';
   }
   const params = new URLSearchParams({
     search: state.search,
@@ -97,6 +136,25 @@ async function load({ reset = false } = {}) {
     direction: state.direction,
     limit: String(state.limit),
   });
+  const activeFilters = state.filters.items.filter((item) => {
+    if (!item.field) return false;
+    if (item.operator === 'isEmpty' || item.operator === 'isNotEmpty') return true;
+    if (item.operator === 'between') {
+      const pair = Array.isArray(item.value) ? item.value : [item.value, item.valueTo];
+      return pair.length >= 2 && String(pair[0] ?? '') !== '' && String(pair[1] ?? '') !== '';
+    }
+    return String(Array.isArray(item.value) ? item.value.join('') : (item.value ?? '')) !== '';
+  }).map((item) => {
+    if (item.operator === 'between') {
+      const pair = Array.isArray(item.value) ? item.value : [item.value, item.valueTo];
+      return { field: item.field, operator: item.operator, value: pair };
+    }
+    return { field: item.field, operator: item.operator, value: item.value };
+  });
+  if (activeFilters.length) {
+    params.set('filters', JSON.stringify(activeFilters));
+    params.set('logic', state.filters.logicOperator || 'and');
+  }
   if (state.cursor) params.set('cursor', state.cursor);
   try {
     const page = await api('/api/opengrid/rows?' + params);
@@ -104,12 +162,13 @@ async function load({ reset = false } = {}) {
     state.total = page.total;
     state.cursor = page.nextCursor;
     state.hasMore = page.hasMore;
-    $('status').textContent = `${page.total.toLocaleString('en-IN')} rows match on the server · query ${page.sort} ${page.direction}`;
+    const filterNote = activeFilters.length ? ` · ${activeFilters.length} filter(s)` : '';
+    $('status').textContent = `${page.total.toLocaleString('en-IN')} rows match on the server${filterNote} · query ${page.sort} ${page.direction}`;
     render();
     announce($('status').textContent);
     await loadAudit();
   } catch (error) {
-    $('status').textContent = 'Server error: ' + error.message + ' — start the examples server with npm run examples.';
+    $('status').textContent = 'Server error: ' + error.message + ' - start the examples server with npm run examples.';
     $('audit').textContent = 'Audit unavailable: ' + error.message;
     announce($('status').textContent);
   }
@@ -167,9 +226,14 @@ $('limit').addEventListener('change', (event) => {
 $('reload').addEventListener('click', () => load({ reset: true }));
 $('more').addEventListener('click', () => load());
 $('token').addEventListener('change', () => load({ reset: true }));
+$('filters-toggle').addEventListener('click', () => {
+  state.filtersOpen = !state.filtersOpen;
+  renderFilters();
+});
 document.addEventListener('keydown', (event) => {
   if (event.key === 'e' && (event.ctrlKey || event.metaKey)) exportCsv();
 });
 
 health();
 load({ reset: true });
+

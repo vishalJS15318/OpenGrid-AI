@@ -3,20 +3,20 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1">
-  <title>Basic Grid · OpenGrid-AI</title>
+  <title>Basic Grid - OpenGrid-AI</title>
   <link rel="stylesheet" href="style.css">
 </head>
 <body>
   <header>
     <a class="back" href="index.html">← Examples</a>
     <h1>Basic HTML DataGrid</h1>
-    <p>Search · multi-column sort · pagination · row selection · Excel-safe CSV, over the shared 322-line order dataset.</p>
+    <p>Search, MUI-style column filters, multi-column sort, pagination, row selection, Excel-safe CSV, over the shared 322-line order dataset.</p>
   </header>
   <main>
     <section class="panel">
       <div id="stats"></div>
       <div class="toolbar">
-        <input id="q" type="search" placeholder="Search order, product, owner…" aria-label="Search rows">
+        <input id="q" type="search" placeholder="Search order, product, owner..." aria-label="Search rows">
         <select id="category" aria-label="Filter by category"></select>
         <select id="page-size" aria-label="Rows per page">
           <option value="10">10 per page</option>
@@ -24,17 +24,19 @@
           <option value="25">25 per page</option>
           <option value="50">50 per page</option>
         </select>
+        <button id="filters-toggle" type="button" aria-expanded="false" aria-controls="filter-panel">Filters</button>
         <button id="csv" type="button">Export CSV</button>
         <button id="clear-selection" type="button">Clear selection</button>
         <span id="sel" class="muted" role="status"></span>
       </div>
+      <div id="filter-panel" class="filter-panel" hidden></div>
       <div id="grid" class="grid-wrap"></div>
       <div class="pager">
         <button id="prev" type="button">Previous</button>
         <span id="page" class="muted"></span>
         <button id="next" type="button">Next</button>
       </div>
-      <p class="hint">Click a column heading to sort. Sorting is stable and numeric-aware; CSV uses <code>toSafeCsv()</code> so values such as <code>=HYPERLINK(...)</code> cannot execute in a spreadsheet.</p>
+      <p class="hint">Use <strong>Filters</strong> for column rules (contains, equals, &gt;, between, is any of, empty...). Search is the quick global box. Click a column heading to sort. CSV uses <code>toSafeCsv()</code>.</p>
     </section>
   </main>
   <script type="module" src="js/basic.js"></script>

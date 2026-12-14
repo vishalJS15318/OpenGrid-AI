@@ -371,3 +371,26 @@ tbody tr:hover {
     grid-template-columns: 1fr;
   }
 }
+/* MUI-style filter panel for HTML examples */
+.filter-panel {
+  margin: 0 0 14px;
+  padding: 12px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: #fbfcfe;
+}
+.filter-panel[hidden] { display: none !important; }
+.filter-head { display: flex; gap: 10px; align-items: baseline; margin-bottom: 8px; }
+.filter-list { display: flex; flex-direction: column; gap: 8px; }
+.filter-row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; padding: 4px 0; border-bottom: 1px solid #eef1f5; }
+.filter-row:last-child { border-bottom: 0; }
+.filter-field { min-width: 150px; }
+.filter-operator { min-width: 130px; }
+.filter-value { min-width: 160px; }
+.filter-between { display: inline-flex; gap: 6px; align-items: center; }
+.filter-unary { padding: 0 8px; }
+.filter-actions { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; margin-top: 10px; }
+.filter-remove { min-width: 34px; }
+.filter-empty { margin: 4px 0; }
+.inline { display: inline-flex; gap: 8px; align-items: center; color: var(--muted); }
+#filters-toggle[aria-expanded='true'] { border-color: #5177bb; color: var(--brand); }

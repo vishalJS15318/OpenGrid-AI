@@ -3,20 +3,20 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1">
-  <title>Server Grid · OpenGrid-AI</title>
+  <title>Server Grid - OpenGrid-AI</title>
   <link rel="stylesheet" href="style.css">
 </head>
 <body>
   <header>
     <a class="back" href="index.html">← Examples</a>
     <h1>Server-side Grid &amp; Audit</h1>
-    <p>SQLite-backed keyset pagination, server-side search and sort, fail-closed AI status and a hash-chained audit trail. Run <code>npm run examples</code> and this page talks to the same server.</p>
+    <p>SQLite-backed keyset pagination, server-side search, MUI-style column filters, sort, fail-closed AI status and a hash-chained audit trail. Run <code>npm run examples</code>.</p>
   </header>
   <main>
     <section class="panel">
       <div id="stats"></div>
       <div class="toolbar">
-        <input id="q" type="search" placeholder="Search order, product, owner…" aria-label="Search rows on the server">
+        <input id="q" type="search" placeholder="Search order, product, owner..." aria-label="Search rows on the server">
         <select id="sort" aria-label="Sort field"></select>
         <select id="direction" aria-label="Sort direction">
           <option value="desc">Descending</option>
@@ -27,9 +27,11 @@
           <option value="25" selected>25 per request</option>
           <option value="50">50 per request</option>
         </select>
+        <button id="filters-toggle" type="button" aria-expanded="false" aria-controls="filter-panel">Filters</button>
         <input id="token" type="password" autocomplete="off" placeholder="API token (optional)" aria-label="Bearer token" style="width:180px">
         <button id="reload" type="button">Reload</button>
       </div>
+      <div id="filter-panel" class="filter-panel" hidden></div>
       <p id="status" class="muted" role="status"></p>
       <div id="grid" class="grid-wrap"></div>
       <div class="pager">
@@ -37,9 +39,9 @@
         <span id="page" class="muted"></span>
       </div>
       <h2>Audit chain (server)</h2>
-      <pre id="audit" class="result">Loading…</pre>
+      <pre id="audit" class="result">Loading...</pre>
       <p id="integrity" class="hint"></p>
-      <p class="hint">The server never trusts a client sort or cursor: fields come from an allow-list, values are bound SQL parameters and cursors are opaque. Search with <code>%</code> or quotes to see injection attempts treated as text.</p>
+      <p class="hint">The server never trusts a client sort, filter field/operator or cursor: fields come from an allow-list, values are bound SQL parameters and cursors are opaque. Try <code>%</code> in a contains filter to see it treated as text.</p>
     </section>
   </main>
   <script type="module" src="js/server-grid.js"></script>

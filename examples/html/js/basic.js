@@ -1,5 +1,7 @@
 import {
+  applyFilters,
   filterRows,
+  normalizeFilters,
   paginateRows,
   sortRows,
   toSafeCsv,
@@ -13,6 +15,7 @@ import {
   statGrid,
   statusPill,
 } from './ui.js';
+import { renderFilterPanel } from './filter-ui.js';
 
 const FIELDS = [
   'orderNo',
@@ -35,6 +38,8 @@ const state = {
   pageSize: 15,
   sort: { field: 'orderedAt', direction: 'desc' },
   selected: new Set(),
+  filters: { items: [], logicOperator: 'and' },
+  filtersOpen: true,
 };
 
 const totals = summarise(orders);
@@ -54,6 +59,7 @@ for (const category of [...new Set(orders.map((row) => row.category))].sort()) {
 function currentRows() {
   let rows = filterRows(orders, state.query, searchFields);
   if (state.category) rows = rows.filter((row) => row.category === state.category);
+  rows = applyFilters(rows, state.filters);
   if (state.sort) rows = sortRows(rows, state.sort.field, state.sort.direction);
   return rows;
 }
@@ -87,6 +93,24 @@ function cell(row, column) {
   if (column.field === 'status') td.append(statusPill(row.status));
   else td.textContent = formatValue(row[column.field], column);
   return td;
+}
+
+function renderFilters() {
+  const panel = $('filter-panel');
+  panel.hidden = !state.filtersOpen;
+  $('filters-toggle').setAttribute('aria-expanded', String(state.filtersOpen));
+  const active = state.filters.items.filter((item) => item.field).length;
+  $('filters-toggle').textContent = active ? `Filters (${active})` : 'Filters';
+  if (!state.filtersOpen) return;
+  renderFilterPanel(panel, {
+    columns,
+    value: state.filters,
+    onChange: (next) => {
+      state.filters = normalizeFilters(next);
+      state.page = 0;
+      render();
+    },
+  });
 }
 
 function render() {
@@ -134,6 +158,7 @@ function render() {
   $('prev').disabled = page.page === 0;
   $('next').disabled = page.page + 1 >= page.pageCount;
   updateSelectionLabel();
+  renderFilters();
 }
 
 function updateSelectionLabel() {
@@ -168,6 +193,10 @@ $('clear-selection').addEventListener('click', () => {
   render();
   announce('Selection cleared');
 });
+$('filters-toggle').addEventListener('click', () => {
+  state.filtersOpen = !state.filtersOpen;
+  renderFilters();
+});
 $('csv').addEventListener('click', () => {
   const filtered = currentRows();
   const csv = '\uFEFF' + toSafeCsv(filtered, columns);
@@ -176,3 +205,4 @@ $('csv').addEventListener('click', () => {
 });
 
 render();
+

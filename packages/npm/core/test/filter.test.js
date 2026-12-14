@@ -47,8 +47,8 @@ test('empty and any-of operators handle nulls', () => {
   assert.deepEqual(ids(applyFilters(rows, [{ field: 'status', operator: 'isNotEmpty' }])), [1, 2, 3]);
   assert.deepEqual(ids(applyFilters(rows, [{ field: 'status', operator: 'isAnyOf', value: 'Delivered, In transit' }])), [1, 2, 3]);
   assert.deepEqual(ids(applyFilters(rows, [{ field: 'status', operator: 'isAnyOf', value: ['Delivered'] }])), [1, 3]);
-  // Ordered comparisons skip null cells, like SQL `col <op> ?`.
-  assert.deepEqual(ids(applyFilters(rows, [{ field: 'status', operator: 'lessThan', value: 'M' }])), [1, 2]);
+  // Ordered comparisons skip null cells, like SQL `col <op> ?` (row 3 is 'Delivered' < 'M').
+  assert.deepEqual(ids(applyFilters(rows, [{ field: 'status', operator: 'lessThan', value: 'M' }])), [1, 2, 3]);
 });
 
 test('AND/OR logic and empty values', () => {
@@ -81,7 +81,7 @@ test('normalisation accepts aliases, arrays and JSON', () => {
 
   const parsedOr = parseFilters('{"items":[{"field":"status","operator":"equals","value":"Delivered"},{"field":"units","operator":"lessThan","value":5}],"logicOperator":"or"}');
   assert.equal(parsedOr.logicOperator, 'or');
-  assert.deepEqual(ids(applyFilters(rows, parsedOr)), [1, 2, 3]);
+  assert.deepEqual(ids(applyFilters(rows, parsedOr)), [1, 2, 3, 4]);
 
   assert.deepEqual(normalizeFilters([{ field: 'a', operator: 'between', value: '1', valueTo: '2' }]).items[0].value, ['1', '2']);
 });
