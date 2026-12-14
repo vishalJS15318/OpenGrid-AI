@@ -1,13 +1,30 @@
 # OpenGrid-AI
 
-Open-source AI-assisted DataGrid monorepo.
+Open-source AI-assisted DataGrid monorepo with separate JavaScript/React and PHP/Laravel packages.
 
-## Separate packages
-- @opengrid-ai/core — framework-independent JavaScript core (npm)
-- @opengrid-ai/react — React DataGrid (npm)
-- opengrid-ai/core-php — standalone PHP library (Composer)
-- opengrid-ai/laravel — Laravel adapter (Composer)
+## Packages
+- `@opengrid-ai/core` — framework-independent JavaScript core
+- `@opengrid-ai/react` — React DataGrid and EnterpriseGrid components
+- `opengrid-ai/core-php` — standalone PHP library
+- `opengrid-ai/laravel` — Laravel service-provider and route adapter
 
-MVP: sorting, filtering, pagination, selection, CSV export, restricted arithmetic formulas and React UI. Advanced enterprise features are tracked in docs/ENTERPRISE-ROADMAP.md and are not claimed as complete.
+## Runnable examples
+
+See [examples/README.md](examples/README.md) for setup and run commands. The repository includes a browser-based HTML demo gallery, a React/Vite app, a standalone PHP example, and Laravel integration instructions.
+
+Quick start for HTML demos:
+
+```bash
+npm install
+npm run examples
+```
+
+Open http://localhost:4173.
+
+## Current capabilities
+
+Sorting, filtering, pagination, row selection, CSV export, restricted arithmetic formulas with column dependencies, grouping/pivot helpers, edit history/undo/redo, basic React virtualization, column pin/resize controls, XLSX adapter (SheetJS injected), basic role checks and audit callbacks.
+
+AI formula examples use mock data until an application connects its own secured provider endpoint. Production database pagination, complete Laravel policies/tenant scoping, durable audit persistence, full spreadsheet compatibility and broad accessibility/performance/security testing require host-application integration and further hardening. See [Enterprise roadmap](docs/ENTERPRISE-ROADMAP.md).
 
 MIT license.
